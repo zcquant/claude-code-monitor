@@ -1,0 +1,26 @@
+{
+  "2025-08-05": {
+    "inputTokens": 14800,
+    "outputTokens": 30757,
+    "cacheReadTokens": 1735931,
+    "cacheCreationTokens": 130338,
+    "totalTokens": 1911826,
+    "sessions": 47,
+    "modelCosts": {
+      "claude-sonnet-4-20250514": 1.0943526,
+      "claude-3-5-haiku-20241022": 0.011896799999999999
+    }
+  },
+  "2025-08-06": {
+    "inputTokens": 367367,
+    "outputTokens": 189855,
+    "cacheReadTokens": 18966169,
+    "cacheCreationTokens": 1484279,
+    "totalTokens": 21007670,
+    "sessions": 300,
+    "modelCosts": {
+      "claude-3-5-haiku-20241022": 0.3078552,
+      "claude-sonnet-4-20250514": 14.051365949999996
+    }
+  }
+}

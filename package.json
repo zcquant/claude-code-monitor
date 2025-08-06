@@ -1,0 +1,37 @@
+{
+  "name": "ccmonitor",
+  "version": "1.0.0",
+  "description": "OpenTelemetry monitoring tool for Claude Code token usage",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "monitor": "node monitor.js",
+    "receiver": "node otlp-receiver.js",
+    "grpc-receiver": "node grpc-receiver.js",
+    "web": "node web-dashboard.js",
+    "report": "node report.js",
+    "test-data": "node test-data-generator.js",
+    "test-session": "node test-data-generator.js session",
+    "test-history": "node test-data-generator.js history"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.8.0",
+    "@opentelemetry/exporter-prometheus": "^0.50.0",
+    "@opentelemetry/resources": "^1.24.0",
+    "@opentelemetry/sdk-metrics": "^1.24.0",
+    "@opentelemetry/semantic-conventions": "^1.24.0",
+    "express": "^4.18.2",
+    "protobufjs": "^7.2.5",
+    "@grpc/grpc-js": "^1.9.0",
+    "@grpc/proto-loader": "^0.7.8",
+    "node-cron": "^3.0.3"
+  },
+  "keywords": [
+    "opentelemetry",
+    "claude-code",
+    "monitoring",
+    "tokens"
+  ],
+  "author": "",
+  "license": "MIT"
+}

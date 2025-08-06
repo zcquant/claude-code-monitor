@@ -1,0 +1,10 @@
+OpenTelemetry configured for Claude Code monitoring
+Token monitoring started
+🎯 gRPC OTLP Receiver listening on port 4317
+📊 Configure Claude Code with:
+   export CLAUDE_CODE_ENABLE_TELEMETRY=1
+   export OTEL_METRICS_EXPORTER=otlp
+   export OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+   export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
+(node:33343) DeprecationWarning: Calling start() is no longer necessary. It can be safely omitted.
+(Use `node --trace-deprecation ...` to show where the warning was created)

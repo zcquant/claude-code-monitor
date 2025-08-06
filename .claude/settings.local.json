@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:docs.anthropic.com)",
+      "Bash(lsof:*)",
+      "Bash(journalctl:*)",
+      "Bash(npm ls:*)",
+      "Bash(node:*)",
+      "Bash(npm run report:*)",
+      "Bash(env)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)",
+      "Bash(kill:*)",
+      "Bash(unset:*)",
+      "Bash(export OTEL_EXPORTER_OTLP_HEADERS=\"\")",
+      "Bash(grep:*)",
+      "Bash(export OTEL_EXPORTER_OTLP_ENDPOINT=\"localhost:4317\")",
+      "Bash(echo:*)",
+      "Bash(export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf)",
+      "Bash(export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318)",
+      "Bash(npm run test-data:*)",
+      "Bash(export OTEL_EXPORTER_OTLP_PROTOCOL=http/json)",
+      "Bash(export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317)",
+      "Bash(export OTEL_EXPORTER_OTLP_PROTOCOL=grpc)",
+      "Bash(export OTEL_LOG_LEVEL=debug)",
+      "Bash(export OTEL_METRIC_EXPORT_INTERVAL=5000)",
+      "Bash(source ~/.bashrc)"
+    ],
+    "deny": []
+  }
+}

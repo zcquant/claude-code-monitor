@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code Token Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .chart-title {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .status {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #4CAF50;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Claude Code Token Monitor</h1>
+        <p>实时监控 Claude Code Token 使用情况</p>
+    </div>
+    
+    <div class="container">
+        <div class="status">
+            <strong>📡 监控状态:</strong> <span id="status">加载中...</span>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="todayTotal">-</div>
+                <div class="stat-label">今日总计</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="todaySessions">-</div>
+                <div class="stat-label">今日会话</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="todayCost">-</div>
+                <div class="stat-label">今日费用 (USD)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgPerSession">-</div>
+                <div class="stat-label">平均每会话</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalDays">-</div>
+                <div class="stat-label">监控天数</div>
+            </div>
+        </div>
+        
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3 class="chart-title">📈 今日 Token 分布</h3>
+                <canvas id="todayChart"></canvas>
+            </div>
+            
+            <div class="chart-card">
+                <h3 class="chart-title">💰 今日模型费用分布</h3>
+                <canvas id="costChart"></canvas>
+            </div>
+            
+            <div class="chart-card full-width">
+                <h3 class="chart-title">📊 过去30天详细统计</h3>
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class TokenDashboard {
+            constructor() {
+                this.charts = {};
+                this.init();
+            }
+
+            async init() {
+                await this.loadData();
+                setInterval(() => this.loadData(), 30000); // 每30秒刷新
+            }
+
+            async loadData() {
+                try {
+                    const [todayData, weeklyData, monthlyData, stats, costData] = await Promise.all([
+                        fetch('/api/usage/today').then(r => r.json()),
+                        fetch('/api/usage/weekly').then(r => r.json()),
+                        fetch('/api/usage/monthly').then(r => r.json()),
+                        fetch('/api/stats').then(r => r.json()),
+                        fetch('/api/costs').then(r => r.json())
+                    ]);
+
+                    this.updateStats(todayData, stats, costData);
+                    this.updateCharts(todayData, weeklyData, monthlyData, costData);
+                    
+                    document.getElementById('status').textContent = `✅ 正常运行 (最后更新: ${new Date().toLocaleTimeString()})`;
+                } catch (error) {
+                    console.error('Failed to load data:', error);
+                    document.getElementById('status').textContent = '❌ 连接失败';
+                }
+            }
+
+            updateStats(todayData, stats, costData) {
+                document.getElementById('todayTotal').textContent = todayData.totalTokens.toLocaleString();
+                document.getElementById('todaySessions').textContent = todayData.sessions;
+                document.getElementById('todayCost').textContent = '$' + (costData.todayTotal || 0).toFixed(4);
+                document.getElementById('avgPerSession').textContent = stats.avgTokensPerSession.toLocaleString();
+                document.getElementById('totalDays').textContent = stats.totalDays;
+            }
+
+            updateCharts(todayData, weeklyData, monthlyData, costData) {
+                this.updateTodayChart(todayData);
+                this.updateCostChart(costData);
+                this.updateMonthlyChart(monthlyData);
+            }
+
+            updateTodayChart(data) {
+                const ctx = document.getElementById('todayChart').getContext('2d');
+                
+                if (this.charts.today) {
+                    this.charts.today.destroy();
+                }
+
+                this.charts.today = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['输入 Token', '输出 Token', '缓存读取', '缓存创建'],
+                        datasets: [{
+                            data: [
+                                data.inputTokens,
+                                data.outputTokens,
+                                data.cacheReadTokens,
+                                data.cacheCreationTokens
+                            ],
+                            backgroundColor: [
+                                '#4CAF50',
+                                '#2196F3',
+                                '#FF9800',
+                                '#9C27B0'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateCostChart(costData) {
+                const ctx = document.getElementById('costChart').getContext('2d');
+                
+                if (this.charts.cost) {
+                    this.charts.cost.destroy();
+                }
+
+                const modelNames = Object.keys(costData.todayCosts || {});
+                const modelCosts = Object.values(costData.todayCosts || {});
+                
+                // 简化模型名称显示
+                const shortNames = modelNames.map(name => {
+                    if (name.includes('haiku')) return 'Haiku';
+                    if (name.includes('sonnet-4')) return 'Sonnet 4';
+                    if (name.includes('sonnet')) return 'Sonnet 3.5';
+                    return name.split('-')[0];
+                });
+
+                this.charts.cost = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: shortNames,
+                        datasets: [{
+                            data: modelCosts,
+                            backgroundColor: [
+                                '#FF6384',
+                                '#36A2EB', 
+                                '#FFCE56',
+                                '#4BC0C0',
+                                '#9966FF'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': $' + context.raw.toFixed(4);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateWeeklyChart(data) {
+                const ctx = document.getElementById('weeklyChart').getContext('2d');
+                
+                if (this.charts.weekly) {
+                    this.charts.weekly.destroy();
+                }
+
+                this.charts.weekly = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.map(d => d.date.substring(5)),
+                        datasets: [{
+                            label: 'Total Tokens',
+                            data: data.map(d => d.totalTokens),
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateMonthlyChart(data) {
+                const ctx = document.getElementById('monthlyChart').getContext('2d');
+                
+                if (this.charts.monthly) {
+                    this.charts.monthly.destroy();
+                }
+
+                this.charts.monthly = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.map(d => d.date.substring(5)),
+                        datasets: [
+                            {
+                                label: '输入 Token',
+                                data: data.map(d => d.inputTokens),
+                                backgroundColor: '#4CAF50'
+                            },
+                            {
+                                label: '输出 Token',
+                                data: data.map(d => d.outputTokens),
+                                backgroundColor: '#2196F3'
+                            },
+                            {
+                                label: '缓存读取',
+                                data: data.map(d => d.cacheReadTokens),
+                                backgroundColor: '#FF9800'
+                            },
+                            {
+                                label: '缓存创建',
+                                data: data.map(d => d.cacheCreationTokens),
+                                backgroundColor: '#9C27B0'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            x: {
+                                stacked: true
+                            },
+                            y: {
+                                stacked: true,
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // 初始化仪表板
+        new TokenDashboard();
+    </script>
+</body>
+</html>
